@@ -75,7 +75,7 @@ model departamento {
   medidor_luz         String?   @db.VarChar(20)
   tipo_inmueble       String?   @default("DEPARTAMENTO") @db.VarChar(50)
   estado              String?   @default("DISPONIBLE") @db.VarChar(25)
-  piso                Int?
+  piso                String?   @db.VarChar(20)
   habitaciones        Int?
   banos               Int?
   numero_llaves       Int?      @default(1)

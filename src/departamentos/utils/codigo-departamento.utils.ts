@@ -1,5 +1,5 @@
 function obtenerPrefijoEdificio(nombreEdificio = ''): string {
-  const limpio = String(nombreEdificio || '')
+  const limpio = String(nombreEdificio)
     .trim()
     .replace(/^(EDIFICIO|TORRE)\s+/i, '');
 
@@ -20,16 +20,18 @@ function obtenerPrefijoEdificio(nombreEdificio = ''): string {
 }
 
 export function generarCodigoDepartamento(params: {
-  nombreEdificio?: string | null;
-  piso?: number | null;
-  numeroDepartamento?: string | null;
+  nombreEdificio?: string;
+  piso?: string | number | null;
+  numeroDepartamento?: string;
   bloque?: string | null;
 }): string {
   const prefijoEdificio = obtenerPrefijoEdificio(params.nombreEdificio || '');
 
   const pisoStr =
-    params.piso !== null && params.piso !== undefined && String(params.piso).trim() !== ''
-      ? String(params.piso).trim()
+    params.piso !== null &&
+    params.piso !== undefined &&
+    String(params.piso).trim() !== ''
+      ? String(params.piso).trim().toUpperCase().replace(/\s+/g, '')
       : '1';
 
   const deptoStr = String(params.numeroDepartamento || '0')
