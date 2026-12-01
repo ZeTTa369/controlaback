@@ -2,11 +2,11 @@ import {
   IsNotEmpty, 
   IsNumber, 
   IsOptional, 
-  IsString ,
+  IsString,
   IsInt,
   Min
-
 } from 'class-validator';
+import { Transform } from 'class-transformer';
 
 export class CreateDepartamentoDto {
   @IsNotEmpty({ message: 'El edificio es obligatorio' })
@@ -14,8 +14,11 @@ export class CreateDepartamentoDto {
   id_edificio: number;
 
   @IsOptional()
-  @IsNumber()
-  piso?: number;
+  @Transform(({ value }) =>
+    value !== undefined && value !== null ? String(value).trim().toUpperCase() : value,
+  )
+  @IsString({ message: 'El piso o nivel debe ser texto o número' })
+  piso?: string;
 
   @IsNotEmpty({ message: 'El número o identificador del departamento es obligatorio' })
   @IsString()
@@ -23,7 +26,7 @@ export class CreateDepartamentoDto {
 
   @IsOptional()
   @IsString()
-  bloque?: string; // 'FRONTAL' o 'TRASERO'
+  bloque?: string; // 'Exterior' o 'Interior'
 
   @IsOptional()
   @IsString()

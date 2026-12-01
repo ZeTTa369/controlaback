@@ -8,6 +8,13 @@ import { generarCodigoDepartamento } from './utils/codigo-departamento.utils';
 export class DepartamentosService {
   constructor(private readonly prisma: PrismaService) {}
 
+  // Helper para normalizar el piso (acepta numeros y letras: "1", "PB", "MZ", etc.)
+  private normalizarPiso(piso: string | number | null | undefined, fallback = '1'): string {
+    if (piso === undefined || piso === null) return fallback;
+    const limpio = String(piso).trim().toUpperCase().replace(/\s+/g, '');
+    return limpio || fallback;
+  }
+
   // Helper para convertir BigInt y Decimal a tipos JSON compatibles y asegurar valores por defecto
   private formatDepartamento(dep: any) {
     if (!dep) return null;
@@ -19,7 +26,7 @@ export class DepartamentosService {
       precio_alquiler: dep.precio_alquiler ? Number(dep.precio_alquiler) : 0,
       banos: dep.banos ? Number(dep.banos) : 1,
       habitaciones: dep.habitaciones ? Number(dep.habitaciones) : 1,
-      piso: dep.piso ? Number(dep.piso) : 1,
+      piso: dep.piso ? String(dep.piso) : '1',
       numero_llaves:
         dep.numero_llaves !== null && dep.numero_llaves !== undefined
           ? Number(dep.numero_llaves)
@@ -40,7 +47,7 @@ export class DepartamentosService {
   // Creacion de unidad con generacion y validacion de codigo unico
   async create(dto: CreateDepartamentoDto) {
     const idEdificioNum = dto.id_edificio ? Number(dto.id_edificio) : null;
-    const pisoNum = dto.piso !== undefined ? Number(dto.piso) : 1;
+    const pisoStr = this.normalizarPiso(dto.piso, '1');
     const numeroLimpio = dto.numero_departamento.trim();
     const bloqueLimpio = dto.bloque || null;
 
@@ -53,7 +60,7 @@ export class DepartamentosService {
 
     const codigoGenerado = generarCodigoDepartamento({
       nombreEdificio: edificio?.nombre,
-      piso: pisoNum,
+      piso: pisoStr,
       numeroDepartamento: numeroLimpio,
       bloque: bloqueLimpio,
     });
@@ -74,7 +81,7 @@ export class DepartamentosService {
       data: {
         id_edificio: idEdificioNum,
         codigo: codigoGenerado,
-        piso: pisoNum,
+        piso: pisoStr,
         numero_departamento: numeroLimpio,
         bloque: bloqueLimpio,
         medidor_agua: dto.medidor_agua || 'NO_TIENE',
@@ -126,7 +133,8 @@ export class DepartamentosService {
 
     const idEdificioFinal =
       dto.id_edificio !== undefined ? Number(dto.id_edificio) : actual.id_edificio;
-    const pisoFinal = dto.piso !== undefined ? Number(dto.piso) : actual.piso;
+    const pisoFinal =
+      dto.piso !== undefined ? this.normalizarPiso(dto.piso, '1') : actual.piso;
     const numeroFinal = dto.numero_departamento
       ? dto.numero_departamento.trim()
       : actual.numero_departamento;
@@ -164,7 +172,7 @@ export class DepartamentosService {
       data: {
         ...(dto.id_edificio !== undefined && { id_edificio: Number(dto.id_edificio) }),
         codigo: codigoNuevo,
-        ...(dto.piso !== undefined && { piso: Number(dto.piso) }),
+        ...(dto.piso !== undefined && { piso: pisoFinal }),
         ...(dto.numero_departamento && { numero_departamento: numeroFinal }),
         ...(dto.bloque !== undefined && { bloque: dto.bloque }),
         ...(dto.medidor_agua !== undefined && { medidor_agua: dto.medidor_agua }),
