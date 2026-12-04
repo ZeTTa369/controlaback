@@ -86,7 +86,6 @@ export class UploadService {
       throw new BadRequestException('No se han proporcionado archivos para subir');
     }
 
-    // Validar que cada archivo sea PDF o imagen permitida
     for (const file of files) {
       if (!file.mimetype.match(/^(application\/pdf|image\/(jpg|jpeg|png|webp))$/)) {
         throw new BadRequestException(
@@ -96,22 +95,30 @@ export class UploadService {
     }
 
     const uploadPromises = files.map(
-      (file) =>
+      (file, index) =>
         new Promise<{ url: string; id_publico: string; originalName: string; mimetype: string }>(
           (resolve, reject) => {
             const esPdf = file.mimetype === 'application/pdf';
+            const nombreBaseLimpio = (file.originalname || `documento_${index + 1}`)
+              .replace(/\.pdf$/i, '')
+              .replace(/[^a-zA-Z0-9_-]/g, '_');
 
-            const uploadStream = cloudinary.uploader.upload_stream(
-              {
-                folder: `residencial/${folder}`,
-                resource_type: 'auto',
-                // Solo aplicar compresion/redimensionamiento si es imagen; los PDF se suben intactos
-                ...(!esPdf && {
+            const uploadOptions = esPdf
+              ? {
+                  folder: `residencial/${folder}`,
+                  resource_type: 'raw' as const,
+                  public_id: `${Date.now()}_${index}_${nombreBaseLimpio}.pdf`,
+                }
+              : {
+                  folder: `residencial/${folder}`,
+                  resource_type: 'image' as const,
                   transformation: [
                     { width: 1400, crop: 'limit', quality: 'auto:good', fetch_format: 'auto' },
                   ],
-                }),
-              },
+                };
+
+            const uploadStream = cloudinary.uploader.upload_stream(
+              uploadOptions,
               (error, result: UploadApiResponse) => {
                 if (error) return reject(error);
                 resolve({
